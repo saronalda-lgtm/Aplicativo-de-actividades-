@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo_extra %} - Historial{% endblock %}
+{% block contenido %}
+    <h2 style="margin-top:0;">Últimas actividades</h2>
+
+    {% if not filas %}
+        <p style="color:#888;">No hay actividades registradas todavía.</p>
+    {% endif %}
+
+    {% for fila in filas %}
+        <div class="tarjeta">
+            <div class="fecha">#{{ fila['id'] }} — {{ fila['fecha'] }}</div>
+            <div class="desc">{{ fila['descripcion'] }}</div>
+            <div class="meta">
+                👤 {{ fila['tecnico_nombre'] or '—' }}
+                &nbsp;|&nbsp; 🏢 {{ fila['proyecto_nombre'] or '—' }}
+                &nbsp;|&nbsp; 🔧 {{ fila['sistema_nombre'] or '—' }}
+            </div>
+            <div class="meta">
+                {% if fila['duracion_minutos'] is not none %}⏱ {{ fila['duracion_minutos'] }} min &nbsp;|&nbsp;{% endif %}
+                {% if fila['tiene_caso'] %}📋 {{ fila['numero_caso'] }}{% else %}Sin caso{% endif %}
+                &nbsp;|&nbsp; ✅ {{ fila['resultado'] or '—' }}
+            </div>
+        </div>
+    {% endfor %}
+{% endblock %}

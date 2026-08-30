@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block titulo_extra %} - Nueva actividad{% endblock %}
+{% block contenido %}
+    <h2 style="margin-top:0;">Nueva actividad</h2>
+
+    <form method="POST">
+        <label>Fecha</label>
+        <input type="date" name="fecha" value="{{ fecha_hoy }}">
+
+        <label>Técnico</label>
+        <select name="tecnico_id" required>
+            <option value="">-- Selecciona --</option>
+            {% for t in tecnicos %}
+                <option value="{{ t.id }}" {% if tecnico_id_sesion and t.id == tecnico_id_sesion %}selected{% endif %}>{{ t.nombre }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Proyecto</label>
+        <select name="proyecto_id" onchange="location.href='{{ url_for('nueva_actividad') }}?proyecto_id='+this.value" required>
+            <option value="">-- Selecciona --</option>
+            {% for p in proyectos %}
+                <option value="{{ p.id }}" {% if proyecto_id_seleccionado and p.id == proyecto_id_seleccionado %}selected{% endif %}>{{ p.nombre }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Ubicación (opcional)</label>
+        <select name="ubicacion_id" onchange="location.href='{{ url_for('nueva_actividad') }}?proyecto_id={{ proyecto_id_seleccionado }}&ubicacion_id='+this.value">
+            <option value="">(sin ubicación)</option>
+            {% for u in ubicaciones %}
+                <option value="{{ u.id }}" {% if ubicacion_id_seleccionada and u.id == ubicacion_id_seleccionada %}selected{% endif %}>{{ u.nombre }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Sistema</label>
+        <select name="sistema_id" required>
+            <option value="">-- Selecciona --</option>
+            {% for s in sistemas %}
+                <option value="{{ s.id }}">{{ s.nombre }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Equipo (opcional)</label>
+        <select name="equipo_id">
+            <option value="">(sin equipo)</option>
+            {% for e in equipos %}
+                <option value="{{ e.id }}">{{ e.nombre }}{% if e.referencia %} ({{ e.referencia }}){% endif %}</option>
+            {% endfor %}
+        </select>
+
+        <label>Punto específico (ej: Puerta 3, opcional)</label>
+        <input type="text" name="punto_intervenido">
+
+        <label>Tipo de actividad</label>
+        <select name="tipo_actividad_id" required>
+            <option value="">-- Selecciona --</option>
+            {% for t in tipos %}
+                <option value="{{ t.id }}">{{ t.nombre }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Descripción</label>
+        <textarea name="descripcion" required></textarea>
+
+        <div class="fila-doble">
+            <div>
+                <label>Hora inicio</label>
+                <input type="time" name="hora_inicio">
+            </div>
+            <div>
+                <label>Hora fin</label>
+                <input type="time" name="hora_fin">
+            </div>
+        </div>
+
+        <label>Código de actividad paralela (opcional)</label>
+        <input type="text" name="codigo_grupo">
+        <div class="ayuda">Mismo código en 2 actividades simultáneas = no se duplica el tiempo.</div>
+
+        <div class="checkbox-linea">
+            <input type="checkbox" name="tiene_caso" id="tiene_caso">
+            <label for="tiene_caso" style="margin:0;">Tiene caso formal</label>
+        </div>
+        <input type="text" name="numero_caso" placeholder="Número de caso">
+
+        <label>Resultado</label>
+        <select name="resultado_id">
+            <option value="">-- Selecciona --</option>
+            {% for r in resultados %}
+                <option value="{{ r.id }}">{{ r.nombre }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Observaciones (mejora / cambio sugerido)</label>
+        <textarea name="observaciones"></textarea>
+
+        <button type="submit">Guardar actividad</button>
+    </form>
+{% endblock %}

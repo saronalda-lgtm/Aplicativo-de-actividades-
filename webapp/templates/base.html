@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechLog{% block titulo_extra %}{% endblock %}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            margin: 0; padding: 0;
+            background: #f4f6f8;
+            color: #1a1a1a;
+        }
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { font-size: 18px; margin: 0; }
+        header a { color: white; text-decoration: none; font-size: 14px; }
+        nav {
+            display: flex;
+            background: #34495e;
+        }
+        nav a {
+            flex: 1;
+            text-align: center;
+            padding: 12px 0;
+            color: #ecf0f1;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        nav a.activo { background: #1abc9c; font-weight: bold; }
+        main { padding: 16px; max-width: 600px; margin: 0 auto; }
+        .mensaje {
+            background: #d4edda; color: #155724; padding: 10px 14px;
+            border-radius: 6px; margin-bottom: 14px; font-size: 14px;
+        }
+        label { display: block; font-weight: 600; margin: 14px 0 4px; font-size: 14px; }
+        input[type=text], input[type=date], input[type=time], select, textarea {
+            width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;
+            font-size: 16px; background: white;
+        }
+        textarea { resize: vertical; min-height: 60px; }
+        .fila-doble { display: flex; gap: 10px; }
+        .fila-doble > div { flex: 1; }
+        .checkbox-linea { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+        .checkbox-linea input { width: auto; }
+        button {
+            width: 100%; padding: 14px; margin-top: 20px;
+            background: #1abc9c; color: white; border: none; border-radius: 6px;
+            font-size: 16px; font-weight: bold; cursor: pointer;
+        }
+        button:active { background: #16a085; }
+        .ayuda { font-size: 12px; color: #777; margin-top: 3px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; }
+        th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #ecf0f1; }
+        .tarjeta {
+            background: white; border-radius: 8px; padding: 12px 14px;
+            margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .tarjeta .fecha { font-size: 12px; color: #888; }
+        .tarjeta .desc { margin: 4px 0; font-size: 14px; }
+        .tarjeta .meta { font-size: 12px; color: #555; }
+    </style>
+</head>
+<body>
+    {% if session.get('usuario_id') %}
+    <header>
+        <h1>TechLog</h1>
+        <a href="{{ url_for('logout') }}">Salir ({{ session.get('nombre_usuario') }})</a>
+    </header>
+    <nav>
+        <a href="{{ url_for('nueva_actividad') }}" class="{{ 'activo' if request.endpoint == 'nueva_actividad' else '' }}">➕ Nueva actividad</a>
+        <a href="{{ url_for('historial') }}" class="{{ 'activo' if request.endpoint == 'historial' else '' }}">📋 Historial</a>
+    </nav>
+    {% endif %}
+
+    <main>
+        {% with mensajes = get_flashed_messages() %}
+            {% if mensajes %}
+                {% for mensaje in mensajes %}
+                    <div class="mensaje">{{ mensaje }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block contenido %}{% endblock %}
+    </main>
+</body>
+</html>

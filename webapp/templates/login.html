@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo_extra %} - Iniciar sesión{% endblock %}
+{% block contenido %}
+    <div style="text-align:center; margin-top: 40px; margin-bottom: 20px;">
+        <h2 style="margin-bottom:2px;">TechLog</h2>
+        <p style="color:#777; margin-top:0;">Bitácora Técnica</p>
+    </div>
+
+    <form method="POST">
+        <label>Usuario</label>
+        <input type="text" name="usuario" autocapitalize="none" autocomplete="username" required>
+
+        <label>Contraseña</label>
+        <input type="password" name="contraseña" autocomplete="current-password" required>
+
+        <button type="submit">Ingresar</button>
+    </form>
+{% endblock %}
