@@ -307,18 +307,16 @@ def crear_tablas():
 
     cursor.execute("SELECT COUNT(*) AS total FROM usuarios")
     if cursor.fetchone()["total"] == 0:
-        import hashlib
-        import secrets
+        from werkzeug.security import generate_password_hash
 
-        sal = secrets.token_hex(16)
-        hash_contraseña = hashlib.sha256((sal + "admin123").encode()).hexdigest()
+        hash_contraseña = generate_password_hash("admin123")
 
         cursor.execute(
             """
             INSERT INTO usuarios (nombre_usuario, nombre_completo, contraseña_hash, sal, rol)
             VALUES (?, ?, ?, ?, ?)
             """,
-            ("admin", "Administrador", hash_contraseña, sal, "admin"),
+            ("admin", "Administrador", hash_contraseña, "", "admin"),
         )
         conexion.commit()
 
