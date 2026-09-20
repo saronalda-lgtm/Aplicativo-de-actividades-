@@ -1,4 +1,3 @@
-"""
 TechLog Web — versión móvil para registrar actividades y ver el
 historial reciente desde el navegador del celular.
 
@@ -10,6 +9,7 @@ celular y la PC.
 
 import sys
 import os
+import secrets
 from pathlib import Path
 from datetime import datetime
 
@@ -31,7 +31,19 @@ from services import (
 
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("TECHLOG_SECRET_KEY", "cambia-esta-clave-en-produccion")
+
+_clave_entorno = os.environ.get("TECHLOG_SECRET_KEY")
+if _clave_entorno:
+    app.secret_key = _clave_entorno
+else:
+    # Sin variable de entorno configurada: se genera una clave aleatoria
+    # nueva en cada arranque (en vez de usar un texto fijo y adivinable).
+    # Esto es más seguro, pero invalida las sesiones activas al reiniciar
+    # el servidor — configura TECHLOG_SECRET_KEY en producción para evitarlo.
+    app.secret_key = secrets.token_hex(32)
+    print("⚠️  AVISO DE SEGURIDAD: no se configuró TECHLOG_SECRET_KEY. "
+          "Se generó una clave temporal aleatoria para esta ejecución. "
+          "Configura la variable de entorno TECHLOG_SECRET_KEY en producción.")
 
 crear_tablas()
 
