@@ -1,9 +1,10 @@
-TechLog Web — versión móvil para registrar actividades y ver el
+"""
+TechLog Web - versión móvil para registrar actividades y ver el
 historial reciente desde el navegador del celular.
 
 Reutiliza exactamente la misma capa de servicios (services/) que usa
 el programa de escritorio, y se conecta a la MISMA base de datos en
-la nube — así los datos quedan sincronizados en tiempo real entre el
+la nube - así los datos quedan sincronizados en tiempo real entre el
 celular y la PC.
 """
 
@@ -39,9 +40,9 @@ else:
     # Sin variable de entorno configurada: se genera una clave aleatoria
     # nueva en cada arranque (en vez de usar un texto fijo y adivinable).
     # Esto es más seguro, pero invalida las sesiones activas al reiniciar
-    # el servidor — configura TECHLOG_SECRET_KEY en producción para evitarlo.
+    # el servidor - configura TECHLOG_SECRET_KEY en producción para evitarlo.
     app.secret_key = secrets.token_hex(32)
-    print("⚠️  AVISO DE SEGURIDAD: no se configuró TECHLOG_SECRET_KEY. "
+    print("AVISO DE SEGURIDAD: no se configuró TECHLOG_SECRET_KEY. "
           "Se generó una clave temporal aleatoria para esta ejecución. "
           "Configura la variable de entorno TECHLOG_SECRET_KEY en producción.")
 
