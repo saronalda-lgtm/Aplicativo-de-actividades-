@@ -1,10 +1,27 @@
 import hashlib
 import secrets
+from werkzeug.security import generate_password_hash, check_password_hash
 from database.database import obtener_conexion
+
+LONGITUD_MINIMA_CONTRASEÑA = 8
 
 
 def _hash_contraseña(contraseña, sal):
+    """Esquema ANTIGUO (SHA-256 + sal), mantenido solo para poder verificar
+    contraseñas creadas antes de esta corrección. NO se usa para contraseñas nuevas."""
     return hashlib.sha256((sal + contraseña).encode()).hexdigest()
+
+
+def _es_hash_fuerte(valor):
+    """Los hashes generados por Werkzeug (scrypt/pbkdf2) siempre traen el
+    método como prefijo, ej: 'scrypt:32768:8:1$...'. Los antiguos (SHA-256
+    en hexadecimal puro) nunca tienen ':' en el valor."""
+    return isinstance(valor, str) and ":" in valor
+
+
+def _validar_fortaleza(contraseña):
+    if len(contraseña) < LONGITUD_MINIMA_CONTRASEÑA:
+        raise ValueError(f"La contraseña debe tener al menos {LONGITUD_MINIMA_CONTRASEÑA} caracteres.")
 
 
 def crear_usuario(nombre_usuario, contraseña, nombre_completo="", rol="tecnico", tecnico_id=None):
@@ -12,13 +29,11 @@ def crear_usuario(nombre_usuario, contraseña, nombre_completo="", rol="tecnico"
 
     if not nombre_usuario:
         raise ValueError("El nombre de usuario no puede estar vacío.")
-    if len(contraseña) < 4:
-        raise ValueError("La contraseña debe tener al menos 4 caracteres.")
+    _validar_fortaleza(contraseña)
     if rol not in ("admin", "tecnico"):
         raise ValueError("El rol debe ser 'admin' o 'tecnico'.")
 
-    sal = secrets.token_hex(16)
-    hash_contraseña = _hash_contraseña(contraseña, sal)
+    hash_contraseña = generate_password_hash(contraseña)
 
     conexion = obtener_conexion()
     cursor = conexion.cursor()
@@ -29,7 +44,7 @@ def crear_usuario(nombre_usuario, contraseña, nombre_completo="", rol="tecnico"
             INSERT INTO usuarios (nombre_usuario, nombre_completo, contraseña_hash, sal, rol, tecnico_id)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (nombre_usuario, nombre_completo.strip(), hash_contraseña, sal, rol, tecnico_id),
+            (nombre_usuario, nombre_completo.strip(), hash_contraseña, "", rol, tecnico_id),
         )
         conexion.commit()
         return cursor.lastrowid
@@ -43,10 +58,30 @@ def crear_usuario(nombre_usuario, contraseña, nombre_completo="", rol="tecnico"
         conexion.close()
 
 
+def _actualizar_hash_directo(usuario_id, contraseña):
+    """Guarda el hash fuerte sin pasar por la validación de longitud —
+    se usa para actualizar en silencio contraseñas antiguas ya válidas
+    al iniciar sesión, sin rechazar contraseñas cortas creadas antes de
+    esta corrección."""
+    hash_contraseña = generate_password_hash(contraseña)
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+    cursor.execute(
+        "UPDATE usuarios SET contraseña_hash = ?, sal = ? WHERE id = ?",
+        (hash_contraseña, "", usuario_id),
+    )
+    conexion.commit()
+    conexion.close()
+
+
 def verificar_credenciales(nombre_usuario, contraseña):
     """
     Devuelve el usuario (fila) si el nombre y la contraseña son correctos
     y el usuario está activo. Devuelve None si no coincide o está inactivo.
+
+    Si el usuario todavía tiene una contraseña con el esquema antiguo
+    (SHA-256 + sal), y la contraseña es correcta, se actualiza en silencio
+    al esquema fuerte (scrypt) para que quede protegida a partir de ahora.
     """
     conexion = obtener_conexion()
     cursor = conexion.cursor()
@@ -61,8 +96,17 @@ def verificar_credenciales(nombre_usuario, contraseña):
     if fila is None:
         return None
 
-    if _hash_contraseña(contraseña, fila["sal"]) != fila["contraseña_hash"]:
-        return None
+    hash_guardado = fila["contraseña_hash"]
+
+    if _es_hash_fuerte(hash_guardado):
+        if not check_password_hash(hash_guardado, contraseña):
+            return None
+    else:
+        # Esquema antiguo: verificar con SHA-256 + sal.
+        if _hash_contraseña(contraseña, fila["sal"]) != hash_guardado:
+            return None
+        # Contraseña correcta con esquema antiguo: actualizarla en silencio.
+        _actualizar_hash_directo(fila["id"], contraseña)
 
     return fila
 
@@ -100,18 +144,15 @@ def obtener_usuario(usuario_id):
 
 
 def cambiar_contraseña(usuario_id, nueva_contraseña):
-    if len(nueva_contraseña) < 4:
-        raise ValueError("La contraseña debe tener al menos 4 caracteres.")
-
-    sal = secrets.token_hex(16)
-    hash_contraseña = _hash_contraseña(nueva_contraseña, sal)
+    _validar_fortaleza(nueva_contraseña)
+    hash_contraseña = generate_password_hash(nueva_contraseña)
 
     conexion = obtener_conexion()
     cursor = conexion.cursor()
 
     cursor.execute(
         "UPDATE usuarios SET contraseña_hash = ?, sal = ? WHERE id = ?",
-        (hash_contraseña, sal, usuario_id),
+        (hash_contraseña, "", usuario_id),
     )
     conexion.commit()
     conexion.close()
