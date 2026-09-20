@@ -1,4 +1,3 @@
-
 import hashlib
 import secrets
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -60,7 +59,7 @@ def crear_usuario(nombre_usuario, contraseña, nombre_completo="", rol="tecnico"
 
 
 def _actualizar_hash_directo(usuario_id, contraseña):
-    """Guarda el hash fuerte sin pasar por la validación de longitud —
+    """Guarda el hash fuerte sin pasar por la validación de longitud -
     se usa para actualizar en silencio contraseñas antiguas ya válidas
     al iniciar sesión, sin rechazar contraseñas cortas creadas antes de
     esta corrección."""
