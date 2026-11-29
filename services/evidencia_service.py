@@ -1,9 +1,29 @@
 import shutil
 from pathlib import Path
 from datetime import datetime
+from werkzeug.utils import secure_filename
 from database.database import obtener_conexion, DATA_DIR
 
 CARPETA_EVIDENCIAS = DATA_DIR / "evidencias"
+
+# HU-04: solo se aceptan imágenes, y con un tamaño máximo razonable.
+EXTENSIONES_PERMITIDAS = {".png", ".jpg", ".jpeg"}
+TAMANO_MAXIMO_MB = 5
+
+
+def _validar_archivo(ruta_origen):
+    extension = ruta_origen.suffix.lower()
+    if extension not in EXTENSIONES_PERMITIDAS:
+        raise ValueError(
+            f"Tipo de archivo no permitido ({extension or 'sin extensión'}). "
+            f"Solo se aceptan imágenes: {', '.join(sorted(EXTENSIONES_PERMITIDAS))}."
+        )
+
+    tamano_mb = ruta_origen.stat().st_size / (1024 * 1024)
+    if tamano_mb > TAMANO_MAXIMO_MB:
+        raise ValueError(
+            f"El archivo pesa {tamano_mb:.1f}MB, supera el máximo permitido de {TAMANO_MAXIMO_MB}MB."
+        )
 
 
 def agregar_evidencia(actividad_id, ruta_origen, descripcion=""):
@@ -16,11 +36,14 @@ def agregar_evidencia(actividad_id, ruta_origen, descripcion=""):
     if not ruta_origen.exists():
         raise ValueError("El archivo seleccionado no existe.")
 
+    _validar_archivo(ruta_origen)
+
     carpeta_actividad = CARPETA_EVIDENCIAS / str(actividad_id)
     carpeta_actividad.mkdir(parents=True, exist_ok=True)
 
     marca_tiempo = datetime.now().strftime("%Y%m%d_%H%M%S")
-    nombre_final = f"{marca_tiempo}_{ruta_origen.name}"
+    nombre_sano = secure_filename(ruta_origen.name) or "evidencia"
+    nombre_final = f"{marca_tiempo}_{nombre_sano}"
     destino = carpeta_actividad / nombre_final
 
     shutil.copy2(ruta_origen, destino)
