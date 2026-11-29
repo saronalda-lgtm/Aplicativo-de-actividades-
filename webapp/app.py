@@ -1,12 +1,4 @@
-"""
-TechLog Web - versión móvil para registrar actividades y ver el
-historial reciente desde el navegador del celular.
 
-Reutiliza exactamente la misma capa de servicios (services/) que usa
-el programa de escritorio, y se conecta a la MISMA base de datos en
-la nube - así los datos quedan sincronizados en tiempo real entre el
-celular y la PC.
-"""
 
 import sys
 import os
@@ -22,6 +14,11 @@ if RAIZ_PROYECTO not in sys.path:
     sys.path.insert(0, RAIZ_PROYECTO)
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask_wtf import CSRFProtect
+from flask_wtf.csrf import CSRFError
+from werkzeug.middleware.proxy_fix import ProxyFix
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 from database.schema import crear_tablas
 from services import (
@@ -32,6 +29,10 @@ from services import (
 
 
 app = Flask(__name__)
+
+# Render pone un proxy delante de la app: sin esto, todas las peticiones
+# parecen venir de la misma IP y el límite de login afectaría a todos.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
 _clave_entorno = os.environ.get("TECHLOG_SECRET_KEY")
 if _clave_entorno:
@@ -45,6 +46,19 @@ else:
     print("AVISO DE SEGURIDAD: no se configuró TECHLOG_SECRET_KEY. "
           "Se generó una clave temporal aleatoria para esta ejecución. "
           "Configura la variable de entorno TECHLOG_SECRET_KEY en producción.")
+
+# HU-03: cookies de sesión más estrictas. SECURE solo se activa si la app
+# corre detrás de HTTPS (Render en producción); en local (http) se deja
+# apagada para no romper el login en desarrollo.
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("TECHLOG_HTTPS", "1") == "1"
+
+# HU-02: protección CSRF en todos los formularios POST de la app.
+csrf = CSRFProtect(app)
+
+# HU-01: límite de intentos de inicio de sesión (protección contra fuerza bruta).
+limiter = Limiter(get_remote_address, app=app, default_limits=[])
 
 crear_tablas()
 
@@ -65,6 +79,8 @@ def requerir_login():
 
 
 @app.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"],
+                deduct_when=lambda respuesta: respuesta.status_code != 302)
 def login():
     if request.method == "POST":
         nombre_usuario = request.form.get("usuario", "").strip()
@@ -85,6 +101,18 @@ def login():
         return redirect(url_for("nueva_actividad"))
 
     return render_template("login.html")
+
+
+@app.errorhandler(429)
+def demasiados_intentos(error):
+    flash("Demasiados intentos fallidos. Espera un minuto antes de volver a intentarlo.")
+    return render_template("login.html"), 429
+
+
+@app.errorhandler(CSRFError)
+def csrf_invalido(error):
+    flash("La sesión del formulario expiró. Vuelve a intentarlo.")
+    return redirect(url_for("login"))
 
 
 @app.route("/logout")
